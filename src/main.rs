@@ -4,6 +4,9 @@ use reqwest::Client;
 
 mod config;
 use config::Config;
+mod db; // Declare the db module
+mod middlewares;
+mod utils; // If you have this, ensure it's correctly declared
 
 async fn forward_request(
     req: HttpRequest,
@@ -22,6 +25,7 @@ async fn forward_request(
 
     for (header_name, header_value) in req.headers().iter() {
         if header_name.as_str().to_lowercase() != "host" {
+            println!("{}: {:?}", header_name, header_value);
             request_builder = request_builder.header(header_name, header_value.clone());
         }
     }
@@ -52,6 +56,15 @@ async fn forward_request(
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     let app_config = Config::from_env();
+    let db_pool = sqlx::PgPool::connect(&app_config.database_url)
+        .await
+        .expect("Failed to create Postgres connection pool");
+
+    // Optional: Run migrations if you are using sqlx-cli
+    sqlx::migrate!("./migrations") // Path to your migrations folder
+        .run(&db_pool)
+        .await
+        .expect("Failed to run database migrations");
 
     let client = Client::new();
 
@@ -59,8 +72,10 @@ async fn main() -> std::io::Result<()> {
 
     HttpServer::new(move || {
         App::new()
+            .app_data(web::Data::new(db_pool.clone())) // Make PgPool available to handlers/middleware
             .app_data(web::Data::new(client.clone()))
             .app_data(web::Data::new(base_url_for_handler.clone()))
+            .wrap(middlewares::auth::ApiKeyAuth)
             .default_service(web::route().to(forward_request))
     })
     .bind(&app_config.bind_address())?

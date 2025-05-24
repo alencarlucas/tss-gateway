@@ -6,6 +6,7 @@ pub struct Config {
     pub base_url: String,
     pub listen_addr: String,
     pub listen_port: String,
+    pub database_url: String,
 }
 
 impl Config {
@@ -15,11 +16,13 @@ impl Config {
         let base_url = env::var("BASE_URL").expect("Missing BASE_URL env var");
         let listen_addr = env::var("LISTEN_ADDR").expect("Missing LISTEN_ADDR env var");
         let listen_port = env::var("LISTEN_PORT").expect("Missing LISTEN_PORT env var");
+        let database_url = env::var("DATABASE_URL").expect("Missing DATABASE_URL env var");
 
         Config {
             base_url,
             listen_addr,
             listen_port,
+            database_url,
         }
     }
 
