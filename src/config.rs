@@ -7,6 +7,7 @@ pub struct Config {
     pub listen_addr: String,
     pub listen_port: String,
     pub database_url: String,
+    pub redis_url: String,
 }
 
 impl Config {
@@ -17,12 +18,14 @@ impl Config {
         let listen_addr = env::var("LISTEN_ADDR").expect("Missing LISTEN_ADDR env var");
         let listen_port = env::var("LISTEN_PORT").expect("Missing LISTEN_PORT env var");
         let database_url = env::var("DATABASE_URL").expect("Missing DATABASE_URL env var");
+        let redis_url = env::var("REDIS_URL").expect("Missing REDIS_URL env var");
 
         Config {
             base_url,
             listen_addr,
             listen_port,
             database_url,
+            redis_url,
         }
     }
 

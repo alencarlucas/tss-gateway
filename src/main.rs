@@ -1,4 +1,5 @@
 use actix_web::{App, Error, HttpRequest, HttpResponse, HttpServer, web};
+use deadpool_redis::{Config as RedisConfig, Runtime};
 use futures_util::StreamExt;
 use reqwest::Client;
 
@@ -60,11 +61,8 @@ async fn main() -> std::io::Result<()> {
         .await
         .expect("Failed to create Postgres connection pool");
 
-    // Optional: Run migrations if you are using sqlx-cli
-    sqlx::migrate!("./migrations") // Path to your migrations folder
-        .run(&db_pool)
-        .await
-        .expect("Failed to run database migrations");
+    let cfg = RedisConfig::from_url(&app_config.redis_url);
+    let redis_pool = cfg.create_pool(Some(Runtime::Tokio1)).unwrap();
 
     let client = Client::new();
 
@@ -72,7 +70,8 @@ async fn main() -> std::io::Result<()> {
 
     HttpServer::new(move || {
         App::new()
-            .app_data(web::Data::new(db_pool.clone())) // Make PgPool available to handlers/middleware
+            .app_data(web::Data::new(db_pool.clone()))
+            .app_data(web::Data::new(redis_pool.clone()))
             .app_data(web::Data::new(client.clone()))
             .app_data(web::Data::new(base_url_for_handler.clone()))
             .wrap(middlewares::auth::ApiKeyAuth)

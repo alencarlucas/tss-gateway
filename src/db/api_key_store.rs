@@ -1,6 +1,7 @@
+use serde::Serialize;
 use sqlx::{Error as SqlxError, PgPool};
 
-#[derive(Debug)]
+#[derive(Serialize, Debug)]
 pub struct ApiKeyDetails {
     pub hashed_api_key: String,
 }
