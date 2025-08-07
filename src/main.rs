@@ -2,12 +2,13 @@ use actix_web::{App, Error, HttpRequest, HttpResponse, HttpServer, web};
 use deadpool_redis::{Config as RedisConfig, Runtime};
 use futures_util::StreamExt;
 use reqwest::Client;
+use std::rc::Rc;
 
 mod config;
 use config::Config;
-mod db; // Declare the db module
+mod db;
 mod middlewares;
-mod utils; // If you have this, ensure it's correctly declared
+mod utils;
 
 async fn forward_request(
     req: HttpRequest,
@@ -75,6 +76,9 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(client.clone()))
             .app_data(web::Data::new(base_url_for_handler.clone()))
             .wrap(middlewares::auth::ApiKeyAuth)
+            .wrap(middlewares::rate_limit::RateLimiter {
+                redis_pool: Rc::new(redis_pool.clone()),
+            })
             .default_service(web::route().to(forward_request))
     })
     .bind(&app_config.bind_address())?
